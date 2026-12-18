@@ -6,12 +6,12 @@ import (
     "encoding/yaml"
 )
 
-buildDirectory: string @tag(out)
+dir_render_out: string @tag(out)
 
-command: build: {
+command: render: {
     outFiles: [for _, f in files {
         file.Create & {
-            filename: path.Join([buildDirectory, f.name])
+            filename: path.Join([dir_render_out, f.name])
             contents: yaml.Marshal(f.contents)
         }
     }]
