@@ -1,0 +1,1 @@
+extends = ["https://raw.githubusercontent.com/bkenks/get/refs/heads/main/formatters/tombi/base/tombi.toml"]
