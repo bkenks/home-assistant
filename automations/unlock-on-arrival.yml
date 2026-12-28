@@ -1,0 +1,49 @@
+alias: "Arrive - Home - Unlock Front Door prompt"
+description: "When I get home, send my iPhone a notification asking whether to unlock the front door."
+mode: single
+triggers:
+  - trigger: state
+    entity_id: 
+    from: not_home
+    to: home
+conditions:
+  - condition: state
+    entity_id: lock.aqara_smart_lock_u100
+    state: locked
+actions:
+  # Unique action IDs so an old notification can't trigger this run
+  - variables:
+      action_unlock: "{{ 'UNLOCK_' ~ context.id }}"
+      action_ignore: "{{ 'IGNORE_' ~ context.id }}"
+  - action: notify.mobile_app_brian_iphone
+    data:
+      title: "Welcome home"
+      message: "Unlock the front door?"
+      data:
+        push:
+          interruption-level: time-sensitive
+        actions:
+          - action: "{{ action_unlock }}"
+            title: "Unlock"
+            authenticationRequired: true   # Face ID / passcode required
+            destructive: true
+          - action: "{{ action_ignore }}"
+            title: "No thanks"
+  - wait_for_trigger:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "{{ action_unlock }}"
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "{{ action_ignore }}"
+    timeout: "00:05:00"
+    continue_on_timeout: false
+  - if:
+      - condition: template
+        value_template: "{{ wait.trigger.event.data.action == action_unlock }}"
+    then:
+      - action: lock.unlock
+        target:
+          entity_id: lock.aqara_smart_lock_u100
